@@ -1,0 +1,57 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+docker_build:
+  stage: build
+  image: docker:26.0.1-cli-alpine3.19
+  tags:
+    - stage
+    - deploy
+    - build
+  cache:
+    key: ${CI_COMMIT_REF_NAME}
+    paths:
+      - node_modules
+  only:
+    refs:
+      - stage
+      - prod
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -f Dockerfile.$CI_COMMIT_REF_SLUG -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
+
+deploy_stage:
+  stage: deploy
+  image: docker:26.0.1-cli-alpine3.19
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker compose -f docker-compose.stage.yml up -d
+  tags:
+    - stage
+    - deploy
+    - build
+  only:
+    refs:
+      - stage
+
+deploy_prod:
+  stage: deploy
+  image: docker:26.0.1-cli-alpine3.19
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker compose -f docker-compose.prod.yml pull
+    - docker compose -f docker-compose.prod.yml up -d
+  tags:
+    - production
+    - deploy
+  only:
+    refs:
+      - prod

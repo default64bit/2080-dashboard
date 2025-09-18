@@ -1,0 +1,13 @@
+version: "3.7"
+services:
+  dashboard:
+    image: registry.gitlab.com/2080cafe_web/admin-dashboard:prod
+    container_name: dashboard
+    hostname: dashboard
+    networks:
+      - nest_backend_backend
+    restart: always
+
+networks:
+  nest_backend_backend:
+    external: true
